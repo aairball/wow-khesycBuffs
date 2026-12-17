@@ -4,20 +4,26 @@ on:
     types: [closed]
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   deploy:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: Tag from TOC version
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          VER=$(grep -m1 '^## Version:' *.toc | cut -d':' -f2 | xargs)
-          git tag -a "v$VER" -m "Release v$VER" && git push origin "v$VER"
+          TOC_FILE=$(find . -maxdepth 2 -name "*.toc" | head -n 1)
+          VER=$(grep -m1 '^## Version:' "$TOC_FILE" | cut -d':' -f2 | tr -d '\r' | xargs)
+          echo "Found TOC: $TOC_FILE | Version: $VER"
+          git tag -a "v$VER" -m "Release v$VER"
+          git push origin "v$VER"
       - uses: BigWigsMods/packager@v2
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
