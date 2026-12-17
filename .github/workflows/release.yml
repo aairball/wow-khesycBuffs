@@ -19,9 +19,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          TOC_FILE=$(find . -maxdepth 2 -name "*.toc" | head -n 1)
-          VER=$(grep -m1 '^## Version:' "$TOC_FILE" | cut -d':' -f2 | tr -d '\r' | xargs)
-          echo "Found TOC: $TOC_FILE | Version: $VER"
+          VER=$(grep -m1 '^## Version:' *.toc | cut -d':' -f2 | tr -d '\r' | xargs)
           git tag -a "v$VER" -m "Release v$VER"
           git push origin "v$VER"
       - uses: BigWigsMods/packager@v2
