@@ -1,0 +1,7 @@
+## Interface: 120105
+## Title: Khes'yc Buffs
+## Author: A. L. Hardy
+## Version: 1.0.261013
+##SavedVariables: kb_xOffset, kb_yOffset
+
+Khesyc_Buffs.lua
