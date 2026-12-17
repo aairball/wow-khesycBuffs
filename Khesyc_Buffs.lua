@@ -1,162 +1,135 @@
--- ****************************************************************************************************
--- Change Log:
--- Version 1.0.261013
--- 
--- 2026-10-13
--- Updated Interface number for 12.1.5
---
--- 2026-07-17
--- Updated Interface number for 12.0.7
---
--- 2026-03-25
--- Added error handling to prevent LUA errors in PvP
---
--- 2026-01-20
--- Updated Interface number for Midnight!
---
--- 2025-12-01
--- Updated spell id for Power Word: Fortitude to use the correct icon
---
--- 2025-11-14
--- Initial build. Replaces missing buffs functionality of the Khes'yc Reminders WeakAura
--- ****************************************************************************************************
-
 --slash commands
-SLASH_KHESYCBUFF1 = "/kb";
-SlashCmdList["KHESYCBUFF"] = function(msg)
-	if (msg == "reset") then
-		kb_xOffset = 0;
-		kb_yOffset = 0;
-		ReloadUI();
+	SLASH_KHESYCBUFF1 = "/kb";
+	SlashCmdList["KHESYCBUFF"] = function(msg)
+		if (msg == "reset") then
+			kb_xOffset = 0;
+			kb_yOffset = 0;
+			ReloadUI();
 
-	else
-		pcall(KhesycBuffsScan);
-		KhesycBuffsRedrawDisplay();
+		else
+			pcall(KhesycBuffsScan);
+			KhesycBuffsRedrawDisplay();
+		end
 	end
-end
 
-SLASH_RFB1 = "/rfb";
-SlashCmdList["RFB"] = function(msg)
-	if IsShiftKeyDown() then
-		KhesycBuffsAssignBlame();
-	else
+	SLASH_RFB1 = "/rfb";
+	SlashCmdList["RFB"] = function(msg)
 		KhesycBuffsRollForBlame();
 	end
-end
 
 --declarations
-local addon = ...;
-local addonTitle = C_AddOns.GetAddOnMetadata(addon, "Title");
-local addonVersion = C_AddOns.GetAddOnMetadata(addon, "Version");
+	local addon = ...;
+	local addonTitle = C_AddOns.GetAddOnMetadata(addon, "Title");
+	local addonVersion = C_AddOns.GetAddOnMetadata(addon, "Version");
 
 --Create event handler frame
-local kb_Event = CreateFrame("frame", "kb_Event");
-kb_Event:RegisterEvent("VARIABLES_LOADED");
+	local kb_Event = CreateFrame("frame", "kb_Event");
+	kb_Event:RegisterEvent("VARIABLES_LOADED");
 
-kb_Event:SetScript("OnEvent", function(self, event, ...)
-	if (event == "VARIABLES_LOADED") then
-		if (kb_xOffset == nil) then kb_xOffset = 0 end
-		if (kb_yOffset == nil) then kb_yOffset = 0 end
-		KhesycBuffsInit();
-	end
-end);
+	kb_Event:SetScript("OnEvent", function(self, event, ...)
+		if (event == "VARIABLES_LOADED") then
+			if (kb_xOffset == nil) then kb_xOffset = 0 end
+			if (kb_yOffset == nil) then kb_yOffset = 0 end
+			KhesycBuffsInit();
+		end
+	end);
 
-local timeElapsed = 0;
-kb_Event:SetScript("OnUpdate", function(self, elapsed)
-	timeElapsed = timeElapsed + elapsed;
-	if timeElapsed > 0.5 then
-		timeElapsed = 0;
-		pcall(KhesycBuffsScan);
-		KhesycBuffsRedrawDisplay();
-	end
-end)
+	local timeElapsed = 0;
+	kb_Event:SetScript("OnUpdate", function(self, elapsed)
+		timeElapsed = timeElapsed + elapsed;
+		if timeElapsed > 0.5 then
+			timeElapsed = 0;
+			pcall(KhesycBuffsScan);
+			KhesycBuffsRedrawDisplay();
+		end
+	end)
 
 --Create display frame
-local kb_Display = CreateFrame("Frame", nil, UIParent);
-kb_Display:SetFrameStrata("BACKGROUND");
-kb_Display:SetHeight(60);
+	local kb_Display = CreateFrame("Frame", nil, UIParent);
+	kb_Display:SetFrameStrata("BACKGROUND");
+	kb_Display:SetHeight(60);
 
---make the display frame movable...
-kb_Display:SetMovable(true);
-kb_Display:EnableMouse(true);
-kb_Display:RegisterForDrag("LeftButton");
-kb_Display:SetScript("OnDragStart", function(self)
-	self:StartMoving();
-end);
-kb_Display:SetScript("OnDragStop", function(self)
-	self:StopMovingOrSizing();
-	kb_xOffset = self:GetLeft();
-	kb_yOffset = self:GetBottom();
-end);
+	--make the display frame movable...
+	kb_Display:SetMovable(true);
+	kb_Display:EnableMouse(true);
+	kb_Display:RegisterForDrag("LeftButton");
+	kb_Display:SetScript("OnDragStart", function(self)
+		self:StartMoving();
+	end);
+	kb_Display:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing();
+		kb_xOffset = self:GetLeft();
+		kb_yOffset = self:GetBottom();
+	end);
 
 --apply display texture
-local t = kb_Display:CreateTexture(nil, "BACKGROUND");
-t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background");
-t:SetAllPoints(kb_Display);
-kb_Display.Texture = t;
+	local t = kb_Display:CreateTexture(nil, "BACKGROUND");
+	t:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Background");
+	t:SetAllPoints(kb_Display);
+	kb_Display.Texture = t;
 
-local trackedBuffs = {
-	[0] = {
-		["class"] = "WARRIOR",
-		["name"] = "Battle Shout",
-		["spellId"] = 6673,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	},
-	[1] = {
-		["class"] = "PRIEST",
-		["name"] = "Power Word: Fortitude",
-		["spellId"] = 21562,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	},
-	[2] = {
-		["class"] = "SHAMAN",
-		["name"] = "Skyfury",
-		["spellId"] = 462854,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	},
-	[3] = {
-		["class"] = "MAGE",
-		["name"] = "Arcane Intellect",
-		["spellId"] = 1459,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	},
-	[4] = {
-		["class"] = "DRUID",
-		["name"] = "Mark of the Wild",
-		["spellId"] = 1126,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	},
-	[5] = {
-		["class"] = "EVOKER",
-		["name"] = "Blessing of the Bronze",
-		["spellId"] = 364342,
-		["offset"] = 0,
-		["inGroup"] = 0,
-		["count"] = 0,
-		["frame"] = CreateFrame("Frame", nil, kb_Display),
-		["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
-	}
-};
+	local trackedBuffs = {
+		[0] = {
+			["class"] = "WARRIOR",
+			["name"] = "Battle Shout",
+			["spellId"] = 6673,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		},
+		[1] = {
+			["class"] = "PRIEST",
+			["name"] = "Power Word: Fortitude",
+			["spellId"] = 21562,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		},
+		[2] = {
+			["class"] = "SHAMAN",
+			["name"] = "Skyfury",
+			["spellId"] = 462854,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		},
+		[3] = {
+			["class"] = "MAGE",
+			["name"] = "Arcane Intellect",
+			["spellId"] = 1459,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		},
+		[4] = {
+			["class"] = "DRUID",
+			["name"] = "Mark of the Wild",
+			["spellId"] = 1126,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		},
+		[5] = {
+			["class"] = "EVOKER",
+			["name"] = "Blessing of the Bronze",
+			["spellId"] = 364342,
+			["offset"] = 0,
+			["inGroup"] = 0,
+			["count"] = 0,
+			["frame"] = CreateFrame("Frame", nil, kb_Display),
+			["text"] = CreateFrame("Frame", nil, kb_Display):CreateFontString(nil, "BACKGROUND", "GameFontNormal")
+		}
+	};
 
 --Initialize
 function KhesycBuffsInit()
@@ -259,11 +232,5 @@ function KhesycBuffsRollForBlame()
 			SendChatMessage("That was " .. rosterNames[i][1] .. "'s fault! Randomly decided, of course!", "SAY");
 			
 		end
-	end
-end
-
-function KhesycBuffsAssignBlame()
-	if (IsInGroup() or IsInRaid()) then
-
 	end
 end

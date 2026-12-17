@@ -1,7 +1,10 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: Khes'yc Buffs
 ## Author: A. L. Hardy
-## Version: 1.0.261013
+## Version: 1.0.261216
+## X-Curse-Project-ID: 1384914
+## X-Wago-ID: vNAenoNo
+## X-WoWI-ID: 26989
 ##SavedVariables: kb_xOffset, kb_yOffset
 
 Khesyc_Buffs.lua
