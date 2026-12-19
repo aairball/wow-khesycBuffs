@@ -1,7 +1,7 @@
 ## Interface: 120107
 ## Title: Khes'yc Buffs
 ## Author: A. L. Hardy
-## Version: 1.0.261216
+## Version: 1.0.261218
 ## X-Curse-Project-ID: 1384914
 ## X-Wago-ID: vNAenoNo
 ## X-WoWI-ID: 26989
