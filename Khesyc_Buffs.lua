@@ -220,6 +220,8 @@ function KhesycBuffsScan()
 end
 
 function KhesycBuffsRollForBlame()
+	local name = "";
+	local realm = "";
 	if (IsInGroup() or IsInRaid()) then
 		if (IsShiftKeyDown()) then
 			name, realm = UnitName("target");
@@ -229,7 +231,18 @@ function KhesycBuffsRollForBlame()
 
 		else
 			local i = math.random(GetNumGroupMembers());
-			SendChatMessage("That was " .. rosterNames[i][1] .. "'s fault! Randomly decided, of course!", "SAY");
+			if IsInRaid() then
+				name = "raid" .. i;
+			else
+				if (i == 1) then
+					name = "player";
+				else
+					name = "party" .. i;
+				end
+			end
+			name, realm = UnitName(name);
+			if (realm == nil) then realm = GetRealmName():gsub(" ", ""):gsub("-", "") end
+			SendChatMessage("That was " .. name .. "-" .. realm .. "'s fault! Randomly decided, of course!", "SAY");
 			
 		end
 	end
